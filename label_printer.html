@@ -490,9 +490,37 @@
         </div>
     </div>
     
-    <script src="lib/xlsx.full.min.js"></script>
-    <script src="lib/jspdf.umd.min.js"></script>
-    <script src="lib/html2canvas.min.js"></script>
+    <!-- 라이브러리 로더: 온라인이면 CDN(기존 버전) 사용, 실패 시 lib/ 로컬로 자동 전환 -->
+    <script>
+        (function () {
+            var libs = [
+                { cdn: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
+                  local: 'lib/xlsx.full.min.js', name: 'XLSX' },
+                { cdn: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+                  local: 'lib/jspdf.umd.min.js', name: 'jsPDF' },
+                { cdn: 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+                  local: 'lib/html2canvas.min.js', name: 'html2canvas' }
+            ];
+            function inject(src, onload, onerror) {
+                var s = document.createElement('script');
+                s.src = src;
+                s.async = false;
+                s.onload = onload;
+                s.onerror = onerror;
+                document.head.appendChild(s);
+            }
+            libs.forEach(function (lib) {
+                inject(lib.cdn,
+                    function () { console.log('[lib] 온라인 CDN 로드: ' + lib.name); },
+                    function () {
+                        console.warn('[lib] CDN 사용 불가 → 오프라인 로컬 사용: ' + lib.name);
+                        inject(lib.local,
+                            function () { console.log('[lib] 로컬 로드: ' + lib.name); },
+                            function () { console.error('[lib] 로컬 로드 실패: ' + lib.local); });
+                    });
+            });
+        })();
+    </script>
     <script>
         let backgroundImage = '';
         let excelData = []; // 엑셀 데이터 저장용 전역 변수
@@ -534,6 +562,10 @@
         document.getElementById('excel-file').addEventListener('change', function(e) {
             const file = e.target.files[0];
             if (file) {
+                if (typeof XLSX === 'undefined') {
+                    alert('엑셀 라이브러리를 불러오는 중입니다. 잠시 후 다시 시도해주세요.');
+                    return;
+                }
                 const reader = new FileReader();
                 reader.onload = function(e) {
                     const data = new Uint8Array(e.target.result);
@@ -770,6 +802,10 @@
         
         // 엑셀 템플릿 다운로드
         function downloadTemplate() {
+            if (typeof XLSX === 'undefined') {
+                alert('엑셀 라이브러리를 불러오는 중입니다. 잠시 후 다시 시도해주세요.');
+                return;
+            }
             const ws_data = [
                 ['시료번호', '품종명'],
                 ['25301', '남평'],
@@ -799,7 +835,12 @@
                 alert('먼저 라벨을 생성해주세요.');
                 return;
             }
-            
+
+            if (!window.jspdf || typeof html2canvas === 'undefined') {
+                alert('PDF 라이브러리를 불러오는 중입니다. 잠시 후 다시 시도해주세요.');
+                return;
+            }
+
             try {
                 const { jsPDF } = window.jspdf;
                 const pdf = new jsPDF('p', 'mm', 'a4');
